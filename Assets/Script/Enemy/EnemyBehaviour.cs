@@ -1,9 +1,10 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyBehaviour : MonoBehaviour
 {
-    private enum EnemyState 
+    public enum EnemyState 
     {
         Idle,
         Moving,
@@ -19,17 +20,43 @@ public class EnemyBehaviour : MonoBehaviour
 
     private GameObject m_curRoad;
 
-    private Transform m_transform;
-
     public Vector3 m_start;
 
     public float m_speed;
 
+    public int m_index;
+
+    private int m_health;
+
+    public EnemyState State { get => m_state; }
+    public int Health { get => m_health;
+        set 
+        {
+            if (m_health == value)
+            {
+                return;
+            }
+            m_health = value;
+            HealthChangedAction?.Invoke();
+        } 
+    }
+
+    private event Action HealthChangedAction;
+
+    private void OnEnable()
+    {
+        HealthChangedAction += HealthChanged;
+    }
+
+    private void OnDisable()
+    {
+        HealthChangedAction -= HealthChanged;
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        m_transform = GetComponent<Transform>();
-        m_transform.position = m_start;
+        transform.position = m_start;
         GameObject roadManager = GameObject.Find("RoadManager");
         RoadManager rManager = null;
         if (roadManager == null|| !roadManager.TryGetComponent(out rManager))
@@ -64,7 +91,7 @@ public class EnemyBehaviour : MonoBehaviour
         }
         else if (m_state == EnemyState.Moving)
         {
-            Vector3 curPos = m_transform.position;
+            Vector3 curPos = transform.position;
             Vector3 distance = m_target - curPos;
             if (distance.sqrMagnitude > 0.05f * 0.05f)
             {
@@ -75,11 +102,11 @@ public class EnemyBehaviour : MonoBehaviour
                 //}
                 //m_transform.position = nextPos;
 
-                m_transform.position = Vector3.MoveTowards(curPos, m_target, Time.deltaTime * m_speed);
+                transform.position = Vector3.MoveTowards(curPos, m_target, Time.deltaTime * m_speed);
             }
             else
             {
-                m_transform.position = m_target;
+                transform.position = m_target;
                 m_roadList.Remove(m_curRoad);
                 m_state = EnemyState.Idle;
             }
@@ -91,6 +118,25 @@ public class EnemyBehaviour : MonoBehaviour
         else if (m_state == EnemyState.ReachedGoal)
         {
 
+        }
+    }
+
+
+    public void Initialize(int index,int health = 100) 
+    {
+        m_index = index;
+        m_health = health;
+    }
+
+
+    private void HealthChanged() 
+    {
+        Debug.Log(m_index + ".." + m_health);
+        if (m_health == 0)
+        {
+            m_state = EnemyState.Dead;
+            EnemyManager.Instance.DeleteEnemy(this);
+            Destroy(gameObject);
         }
     }
 }

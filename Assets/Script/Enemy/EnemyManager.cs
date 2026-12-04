@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,7 +16,16 @@ public class EnemyManager : MonoBehaviour
     public string m_enemyTag = "Enemy";
 
     private int m_nextIndex;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    public float m_interval;
+
+    public int m_enemyNum;
+
+    public EnemyBehaviour enemyPre;
+
+    public Vector3 m_spawnPoint;
+
+    public Vector3 m_spawnRotate;
 
     private void Awake()
     {
@@ -30,17 +40,9 @@ public class EnemyManager : MonoBehaviour
     void Start()
     {
         m_nextIndex = 0;
-        GameObject.FindGameObjectsWithTag(m_enemyTag, m_enemiesObjList);
-        EnemyBehaviour enemy;
-        foreach (var item in m_enemiesObjList)
-        {
-            if (item.TryGetComponent<EnemyBehaviour>(out enemy))
-            {
-                m_enemiesList.Add(enemy);
-                enemy.Initialize(m_nextIndex);
-                m_nextIndex++;
-            }
-        }
+        if (enemyPre == null)
+            return;
+        StartCoroutine(CreateEnemies());
     }
 
     // Update is called once per frame
@@ -110,5 +112,18 @@ public class EnemyManager : MonoBehaviour
             }
         }
         return enemy;
+    }
+
+    private IEnumerator CreateEnemies() 
+    {
+        for (int i = 0; i < m_enemyNum; i++)
+        {
+            EnemyBehaviour enemy = GameObject.Instantiate(enemyPre, m_spawnPoint, Quaternion.Euler(m_spawnRotate));
+            enemy.Initialize(m_nextIndex);
+            m_nextIndex++;
+            m_enemiesList.Add(enemy);
+            m_enemiesObjList.Add(enemy.gameObject);
+            yield return new WaitForSeconds(m_interval);
+        }
     }
 }

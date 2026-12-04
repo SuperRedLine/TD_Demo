@@ -43,6 +43,8 @@ public class EnemyBehaviour : MonoBehaviour
 
     private event Action HealthChangedAction;
 
+    public string m_enemyTag = "Enemy";
+
     private void OnEnable()
     {
         HealthChangedAction += HealthChanged;
@@ -87,6 +89,7 @@ public class EnemyBehaviour : MonoBehaviour
             else
             {
                 m_state = EnemyState.ReachedGoal;
+                ReachedGoal();
             }
         }
         else if (m_state == EnemyState.Moving)
@@ -126,6 +129,7 @@ public class EnemyBehaviour : MonoBehaviour
     {
         m_index = index;
         m_health = health;
+        tag = m_enemyTag;
     }
 
 
@@ -135,8 +139,17 @@ public class EnemyBehaviour : MonoBehaviour
         if (m_health == 0)
         {
             m_state = EnemyState.Dead;
-            EnemyManager.Instance.DeleteEnemy(this);
             Destroy(gameObject);
         }
+    }
+
+    private void ReachedGoal() 
+    {
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        EnemyManager.Instance.DeleteEnemy(this);
     }
 }

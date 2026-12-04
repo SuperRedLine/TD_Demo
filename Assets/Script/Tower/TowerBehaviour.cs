@@ -34,13 +34,13 @@ public class TowerBehaviour : MonoBehaviour
     {
         if (m_state == TowerState.Idle)
         {
-            m_state = TowerState.Attack;
             m_attackInterval = 0;
             if (EnemyManager.Instance == null) return;
             EnemyBehaviour enemy = EnemyManager.Instance.GetNearestEnemy(gameObject, m_attackRange);
             if (enemy != null)
             {
                 InitBullet(enemy, m_attack);
+                m_state = TowerState.Attack;
             }
 
         }

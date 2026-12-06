@@ -18,8 +18,6 @@ public class TowerBehaviour : MonoBehaviour
     private TowerState m_state;
     private float m_attackInterval;
 
-    public BulletBehaviour m_bullet;
-
     public Transform m_firePoint;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -56,9 +54,8 @@ public class TowerBehaviour : MonoBehaviour
 
     private void InitBullet(EnemyBehaviour target,int damage) 
     {
-        if (target == null || damage < 0) return;
-        BulletBehaviour bullet = GameObject.Instantiate(m_bullet, m_firePoint.position, m_firePoint.rotation);
-
-        bullet.Initialize(target, damage);
+        if (target == null || damage < 0 || ObjectPoolManager.Instance == null || ObjectPoolManager.Instance.BulletPool == null) return;
+        BulletBehaviour bullet = ObjectPoolManager.Instance.BulletPool.Pop();
+        bullet.Initialize(target, damage,m_firePoint.position,m_firePoint.eulerAngles);
     }
 }

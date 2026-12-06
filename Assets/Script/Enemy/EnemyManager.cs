@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Pipeline.Scripting;
 using UnityEngine;
 
 public class EnemyManager : MonoBehaviour
@@ -21,17 +22,21 @@ public class EnemyManager : MonoBehaviour
 
     public int m_enemyNum;
 
+    [Min(10)]public int m_enemyHealth;
+
     public EnemyBehaviour enemyPre;
 
     public Vector3 m_spawnPoint;
 
     public Vector3 m_spawnRotate;
 
+    private WaitForSeconds m_wait;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(Instance);
+            Destroy(gameObject);
             return;
         }
         Instance = this;
@@ -42,6 +47,7 @@ public class EnemyManager : MonoBehaviour
         m_nextIndex = 0;
         if (enemyPre == null)
             return;
+        m_wait = new WaitForSeconds(m_interval);
         StartCoroutine(CreateEnemies());
     }
 
@@ -94,7 +100,12 @@ public class EnemyManager : MonoBehaviour
     {
         if (enemy == null || damage < 0 || enemy.State == EnemyBehaviour.EnemyState.Dead)
             return;
+
+        int before = enemy.Health;
         enemy.Health = Mathf.Max(0, enemy.Health - damage);
+
+        //Debug.Log($"命中 idx={enemy.m_index} 血 {before}->{enemy.Health} " +
+        //          $"可见={enemy.gameObject.activeInHierarchy} 在列表={ContainsEnemy(enemy)}");
     }
 
     public EnemyBehaviour GetNearestEnemy(GameObject obj,float range) 
@@ -116,14 +127,24 @@ public class EnemyManager : MonoBehaviour
 
     private IEnumerator CreateEnemies() 
     {
+        if (ObjectPoolManager.Instance == null || ObjectPoolManager.Instance.EnemyPool == null)
+            yield break;
         for (int i = 0; i < m_enemyNum; i++)
         {
-            EnemyBehaviour enemy = GameObject.Instantiate(enemyPre, m_spawnPoint, Quaternion.Euler(m_spawnRotate));
-            enemy.Initialize(m_nextIndex);
-            m_nextIndex++;
-            m_enemiesList.Add(enemy);
-            m_enemiesObjList.Add(enemy.gameObject);
-            yield return new WaitForSeconds(m_interval);
+            EnemyBehaviour enemy = ObjectPoolManager.Instance.EnemyPool.Pop();
+            enemy.Initialize(m_nextIndex,m_spawnPoint,m_spawnRotate, m_enemyHealth);
+            m_nextIndex++; 
+            AddEnemy(enemy);
+            yield return m_wait;
         }
+    }
+
+    public void ReleaseEnemy(EnemyBehaviour enemy) 
+    {
+        if (ObjectPoolManager.Instance != null && ObjectPoolManager.Instance.EnemyPool != null)
+        {
+            ObjectPoolManager.Instance.EnemyPool.Push(enemy);
+        }
+        DeleteEnemy(enemy);
     }
 }

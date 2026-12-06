@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EnemyBehaviour : MonoBehaviour
+public class EnemyBehaviour : ObjectPoolBase
 {
     public enum EnemyState 
     {
@@ -13,14 +13,12 @@ public class EnemyBehaviour : MonoBehaviour
         Error,
     };
 
-    private List<GameObject> m_roadList;
+    private int m_roadID;
     private Vector3 m_target;
 
     private EnemyState m_state;
 
     private GameObject m_curRoad;
-
-    public Vector3 m_start;
 
     public float m_speed;
 
@@ -58,17 +56,7 @@ public class EnemyBehaviour : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        transform.position = m_start;
-        GameObject roadManager = GameObject.Find("RoadManager");
-        RoadManager rManager = null;
-        if (roadManager == null|| !roadManager.TryGetComponent(out rManager))
-        {
-            Debug.LogError("未找到道路");
-            m_state = EnemyState.Error;
-            return;
-        }
-        m_roadList = new List<GameObject>(rManager.m_Road);
-        m_state = EnemyState.Idle;
+
     }
 
     // Update is called once per frame
@@ -80,9 +68,9 @@ public class EnemyBehaviour : MonoBehaviour
         }
         else if (m_state == EnemyState.Idle)
         {
-            if (m_roadList.Count > 0)
+            if (m_roadID < RoadManager.Instance.m_Road.Count)
             {
-                m_curRoad = m_roadList[0];
+                m_curRoad = RoadManager.Instance.m_Road[m_roadID];
                 m_target = m_curRoad.GetComponent<Transform>().position;
                 m_state = EnemyState.Moving;
             }
@@ -98,19 +86,12 @@ public class EnemyBehaviour : MonoBehaviour
             Vector3 distance = m_target - curPos;
             if (distance.sqrMagnitude > 0.05f * 0.05f)
             {
-                //Vector3 nextPos = curPos + distance.normalized * Time.deltaTime * m_speed;
-                //if (Vector3.Dot(distance,nextPos - m_target) > 0)
-                //{
-                //    nextPos = m_target;
-                //}
-                //m_transform.position = nextPos;
-
                 transform.position = Vector3.MoveTowards(curPos, m_target, Time.deltaTime * m_speed);
             }
             else
             {
                 transform.position = m_target;
-                m_roadList.Remove(m_curRoad);
+                m_roadID++;
                 m_state = EnemyState.Idle;
             }
         }
@@ -125,31 +106,37 @@ public class EnemyBehaviour : MonoBehaviour
     }
 
 
-    public void Initialize(int index,int health = 100) 
+    public void Initialize(int index,Vector3 pos,Vector3 rotate, int health) 
     {
         m_index = index;
+        transform.position = pos;
+        transform.eulerAngles = rotate;
         m_health = health;
         tag = m_enemyTag;
+
+        if (RoadManager.Instance == null )
+        {
+            Debug.LogError("未找到道路");
+            m_state = EnemyState.Error;
+            return;
+        }
+        m_roadID = 0;
+        m_state = EnemyState.Idle;
     }
 
 
     private void HealthChanged() 
     {
-        Debug.Log(m_index + ".." + m_health);
+        //Debug.Log(m_index + ".." + m_health);
         if (m_health == 0)
         {
             m_state = EnemyState.Dead;
-            Destroy(gameObject);
+            EnemyManager.Instance.ReleaseEnemy(this);
         }
     }
 
-    private void ReachedGoal() 
+    private void ReachedGoal()
     {
-        Destroy(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        EnemyManager.Instance.DeleteEnemy(this);
+        EnemyManager.Instance.ReleaseEnemy(this);
     }
 }

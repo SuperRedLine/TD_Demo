@@ -7,18 +7,26 @@
 
 ## 性能优化
 
-| 指标 | 优化前 | 优化后 |
-|---|---|---|
-| 子弹回收 GC Alloc | 每颗都分配（Destroy） | **0 B** |
-| 稳态每帧 GC Alloc | 160 B / 4 次 | **0 B / 0 次** |
-| 剩余分配 | — | 仅对象池扩容时的 Instantiate |
+| `BulletBehaviour.Update()` | 调用次数 | GC Alloc |
+| --- | --- | --- |
+| 优化前 | 20 | 160 B（4 次分配） |
+| 优化后 | 22 | 0 B（0 次分配） |
 
-子弹和敌人改用对象池，消除运行时的 `Instantiate` / `Destroy`。
-**业务代码路径的运行时分配已归零**，剩余分配集中在对象池扩容阶段。
+子弹和敌人改用对象池，消除运行时的 `Instantiate` / `Destroy`。稳态运行时
+不再产生分配。
 
 | 优化前 | 优化后 |
 |---|---|
 | ![before](docs/before.png) | ![after](docs/after.png) |
+
+两次采样取自同一场景、相近的调用量，避免“跑得少所以分配少”的误差。
+
+剩余开销在两处：
+
+- 对象池回收时 `SetActive(false)` 约 160 B（引擎内部派发 `OnDisable`）
+- 池空时 `Instantiate` 扩容，仅发生在启动阶段
+
+> 扩容帧采样见 `docs/grow.png`
 
 ## 实现细节
 

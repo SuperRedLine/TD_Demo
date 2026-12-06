@@ -16,7 +16,9 @@
 子弹和敌人改用对象池，消除运行时的 `Instantiate` / `Destroy`。
 **业务代码路径的运行时分配已归零**，剩余分配集中在对象池扩容阶段。
 
-> Profiler 对比：`docs/before.png` / `docs/after.png`
+| 优化前 | 优化后 |
+|---|---|
+| ![before](docs/before.png) | ![after](docs/after.png) |
 
 ## 实现细节
 

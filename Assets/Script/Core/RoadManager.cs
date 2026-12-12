@@ -15,7 +15,28 @@ public class RoadManager : MonoBehaviour
         Instance = this;
     }
 
+    // 可选的新路径。字段留空时继续使用场景原先配置的 m_Road。
+    [SerializeField] private WaypointPath waypointPath;
+
     public List<GameObject> m_Road = new List<GameObject>();
+
+    public bool TryGetWaypointPosition(int index, out Vector3 position)
+    {
+        if (waypointPath != null)
+        {
+            return waypointPath.TryGetWorldPosition(index, out position);
+        }
+
+        // 旧场景保存的是物体引用，直接读取对应物体的世界坐标。
+        if (index >= 0 && index < m_Road.Count)
+        {
+            position = m_Road[index].transform.position;
+            return true;
+        }
+
+        position = default;
+        return false;
+    }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

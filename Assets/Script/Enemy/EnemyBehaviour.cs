@@ -18,8 +18,6 @@ public class EnemyBehaviour : ObjectPoolBase
 
     private EnemyState m_state;
 
-    private GameObject m_curRoad;
-
     public float m_speed;
 
     public int m_index;
@@ -68,10 +66,9 @@ public class EnemyBehaviour : ObjectPoolBase
         }
         else if (m_state == EnemyState.Idle)
         {
-            if (m_roadID < RoadManager.Instance.m_Road.Count)
+            // RoadManager 负责选择路点来源。索引超出范围时，敌人进入到达终点状态。
+            if (RoadManager.Instance.TryGetWaypointPosition(m_roadID, out m_target))
             {
-                m_curRoad = RoadManager.Instance.m_Road[m_roadID];
-                m_target = m_curRoad.GetComponent<Transform>().position;
                 m_state = EnemyState.Moving;
             }
             else
@@ -91,6 +88,7 @@ public class EnemyBehaviour : ObjectPoolBase
             else
             {
                 transform.position = m_target;
+                // 到达当前目标后，下一次进入 Idle 时再读取下一个路点。
                 m_roadID++;
                 m_state = EnemyState.Idle;
             }

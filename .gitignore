@@ -16,3 +16,4 @@ MemoryCaptures/
 *.mdb
 .DS_Store
 Thumbs.db
+ProjectSettings/Packages/com.unity.ai.assistant/Settings.json

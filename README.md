@@ -7,24 +7,31 @@
 
 ## 性能优化
 
-| `BulletBehaviour.Update()` | 调用次数 | GC Alloc |
-| --- | --- | --- |
-| 优化前 | 20 | 160 B（4 次分配） |
-| 优化后 | 22 | 0 B（0 次分配） |
+子弹和敌人改用对象池，复用已有实例，减少运行时的创建与销毁。
 
-子弹和敌人改用对象池，消除运行时的 `Instantiate` / `Destroy`。稳态运行时
-不再产生分配。
+| 采样 | 同名 Marker `BulletBehaviour.Update()` | GC Alloc |
+| --- | --- | --- |
+| 优化前 | Calls 22 | 160 B（下挂 4 次 `GC.Alloc`） |
+| 优化后 | Calls 22 | 0 B |
 
 | 优化前 | 优化后 |
 |---|---|
 | ![before](docs/before.png) | ![after](docs/after.png) |
 
-两次采样取自同一场景、相近的调用量，避免“跑得少所以分配少”的误差。
+两次采样都取自 Play Mode 的 **Main Thread** Hierarchy，对比的是同一层级的同名
+Marker；`BulletBehaviour.Update()` 的 Calls 都是 22。
 
-剩余开销在两处：
+**这对截图能说明的**：在这两个所选帧、这条 Marker 上，改后没有观察到新的托管分配。
 
-- 对象池回收时 `SetActive(false)` 约 160 B（引擎内部派发 `OnDisable`）
-- 池空时 `Instantiate` 扩容，仅发生在启动阶段
+**不能说明的**：
+
+- 不代表整局稳态都是零分配
+- 不能归因到某个具体 API（例如 `SetActive`）
+- 不能据此证明 GC 次数或帧时间有改善
+- 单帧对照不等于全流程对照
+
+对象池没有消除所有创建：池空时仍会 `Instantiate` 新实例来扩容，这一步会发生在
+需要新对象的时刻（例如开火密集时），不限于开局。
 
 > 扩容帧采样见 `docs/grow.png`
 
@@ -43,12 +50,29 @@
 **世代号（Generation）**，飞行与命中时检查目标是否仍有效。目标失效后，
 子弹飞向最后记录的位置，到达或超时后回收。
 
+### 路点编辑工具
+`Tools/路点/编辑模式` 用于在 Scene 视图里可视化编辑敌人的行进路径：
+
+- 选中路径根节点后开启编辑模式，点击地面生成路点，按子节点顺序排列
+- 路点显示序号，可拖动、可删除，全部操作支持 Undo
+- 根节点上的 `WaypointPath` 把路点的**局部坐标**存成数组，`RoadManager`
+  对外提供按索引取世界坐标的接口
+
+几个实现上的取舍：
+
+- 拖拽期间把多次 `Undo.RecordObject` **合并成一次撤销**，否则撤销一次拖动要按很多下
+- 拾取地面用当前场景的 `PhysicsScene.Raycast`，而不是全局 `Physics.Raycast`，避免多场景下打到别的场景
+- 只在主场景生效，Prefab 编辑模式下不启用
+- 路点若是 Prefab 实例，改完位置后调用 `RecordPrefabInstancePropertyModifications`，否则保存不下来
+
 ## 代码入口
 
 - [塔的索敌与开火](Assets/Script/Tower/TowerBehaviour.cs)
 - [子弹的飞行与命中](Assets/Script/Bullet/BulletBehaviour.cs)
 - [敌人生成与回收](Assets/Script/Enemy/EnemyManager.cs)
 - [对象池](Assets/Script/Core/ObjectPoolManager.cs)
+- [路点数据](Assets/Script/Core/WaypointPath.cs)
+- [路点编辑工具](Assets/Script/Editor/WaypointPathEditor.cs)
 
 ## 如何运行
 

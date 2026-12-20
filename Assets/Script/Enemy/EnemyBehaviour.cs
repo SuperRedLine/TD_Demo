@@ -129,12 +129,26 @@ public class EnemyBehaviour : ObjectPoolBase
         if (m_health == 0)
         {
             m_state = EnemyState.Dead;
-            EnemyManager.Instance.ReleaseEnemy(this);
+
+            // 击杀回收：不扣生命，因此 leaked 传 false。
+            // 管理器会以「非漏怪」处理，控制器不会扣血。
+            if (EnemyManager.Instance != null)
+            {
+                EnemyManager.Instance.ReleaseEnemy(this, false);
+            }
         }
     }
 
+    /// <summary>
+    /// 走到最后一个路点之后触发。
+    /// 这条路径代表「漏怪」：必须显式告诉管理器 leaked = true，
+    /// 由控制器扣 1 点生命，再判断是否失败。
+    /// </summary>
     private void ReachedGoal()
     {
-        EnemyManager.Instance.ReleaseEnemy(this);
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.ReleaseEnemy(this, true);
+        }
     }
 }

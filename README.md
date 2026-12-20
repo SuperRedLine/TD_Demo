@@ -5,6 +5,15 @@
 
 > 技术栈：Unity 6000.6.11f1 · URP · C#
 
+## 试玩一局
+
+1. 用 Unity 6000.6.11f1 打开项目，打开 [PlayableDemo](Assets/Scenes/PlayableDemo.unity)，点击 Play。
+2. 点击蓝色地块部署炮塔，再点 **Start wave**。本场景只有一个塔位和一波敌人，炮塔自动索敌和攻击。
+3. 初始生命为 3，敌人共 5 个。每漏掉一个敌人扣 1 点生命，生命归零立即失败。全部敌人生成且场上清空后，生命仍大于 0 则胜利。
+4. 结算后点击 **Play again** 重开。要验证失败分支，可在 Play 模式下将 Deployable Tower 的攻击范围临时改为 0，再开波。退出 Play 模式即可还原。
+
+[SampleScene](Assets/Scenes/SampleScene.unity) 保留进场自动刷怪的流程，供观察索敌、子弹复用和性能采样使用。
+
 ## 性能优化
 
 子弹和敌人改用对象池，复用已有实例，减少运行时的创建与销毁。
@@ -67,15 +76,12 @@ Marker；`BulletBehaviour.Update()` 的 Calls 都是 22。
 
 ## 代码入口
 
+- [回合状态与胜负判定](Assets/Script/Core/DemoRoundController.cs)
+- [部署交互与回合界面](Assets/Script/Core/DemoRoundView.cs)
+
 - [塔的索敌与开火](Assets/Script/Tower/TowerBehaviour.cs)
 - [子弹的飞行与命中](Assets/Script/Bullet/BulletBehaviour.cs)
 - [敌人生成与回收](Assets/Script/Enemy/EnemyManager.cs)
 - [对象池](Assets/Script/Core/ObjectPoolManager.cs)
 - [路点数据](Assets/Script/Core/WaypointPath.cs)
 - [路点编辑工具](Assets/Script/Editor/WaypointPathEditor.cs)
-
-## 如何运行
-
-1. Unity Hub 打开项目（版本 `6000.6.11f1`）
-2. 打开 `Assets/Scenes/SampleScene.unity`
-3. 点击 Play，场景自动刷怪，塔自动索敌攻击
